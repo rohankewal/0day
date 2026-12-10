@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>0 DAY — a malware outbreak simulator</title>
+  <meta name="description" content="0 DAY: design a computer virus, release it, and watch the world's devices and infrastructure fall. A satirical strategy game that runs in your browser.">
+  <meta name="theme-color" content="#04070a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2304070a'/%3E%3Ctext x='32' y='44' font-family='monospace' font-weight='700' font-size='34' text-anchor='middle' fill='%2339ff88'%3E0d%3C/text%3E%3Crect x='10' y='50' width='44' height='4' fill='%23ff2e4d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Vercel Web Analytics (static-site version of @vercel/analytics) -->
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="map" aria-label="World map"></canvas>
+    <div class="crt" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <div id="hud" class="hidden">
+      <header id="top">
+        <div class="brand" title="0 DAY">0<span>DAY</span></div>
+        <div class="strain">
+          <div id="strainGlyph" class="strain-glyph">§</div>
+          <div>
+            <div id="strainName" class="strain-name">—</div>
+            <div id="strainType" class="strain-type">—</div>
+          </div>
+        </div>
+        <div class="ticker">
+          <div class="ticker-label"><i></i>LIVE</div>
+          <div class="ticker-track" id="tickerTrack"><div id="tickerText"></div></div>
+        </div>
+        <div class="clock">
+          <div id="dayNum">DAY 000</div>
+          <div id="dateStr">—</div>
+        </div>
+      </header>
+
+      <aside id="side" class="panel">
+        <div id="panelBody"></div>
+        <div class="feed-head">EVENT LOG</div>
+        <div id="feed"></div>
+      </aside>
+
+      <div id="rightCol">
+        <aside id="goalBox" class="panel">
+          <div class="goal-head">OBJECTIVE</div>
+          <div id="goalText" class="goal-text"></div>
+          <div class="bar"><div id="goalBar" class="bar-fill"></div></div>
+          <div id="goalLabel" class="goal-label"></div>
+          <button id="btnTarget" class="btn small hidden">⌖ SET BOTNET TARGET</button>
+        </aside>
+        <aside id="newsBox" class="panel" aria-live="polite">
+          <div class="news-head" id="newsHead">
+            <span class="bn"><i></i>BREAKING</span><span class="nn">NEWS</span><span class="spacer"></span><span id="newsCount" class="news-count">0</span>
+          </div>
+          <div id="newsList"><div class="news-empty">No major stories yet. The world is blissfully unaware.</div></div>
+        </aside>
+      </div>
+
+      <div id="mapCtl" class="map-ctl">
+        <div class="ctl-grp" role="group" aria-label="Zoom">
+          <button data-z="in" title="Zoom in (+)">+</button>
+          <button data-z="out" title="Zoom out (−)">−</button>
+          <button data-z="reset" title="Reset view (0)">⟲</button>
+        </div>
+        <div class="ctl-grp layers" role="group" aria-label="Infrastructure layer">
+          <span class="ctl-lbl">INFRA</span>
+          <button data-l="auto" class="on" title="Auto: show damaged infrastructure (everything when zoomed in)">AUTO</button>
+          <button data-l="all" title="Show all infrastructure">ALL</button>
+          <button data-l="power" title="Power Grid">⚡&#xFE0E;</button>
+          <button data-l="finance" title="Banks &amp; Finance">$</button>
+          <button data-l="telecom" title="Telecom">◉</button>
+          <button data-l="health" title="Hospitals">✚</button>
+          <button data-l="transport" title="Transport">⇄</button>
+          <button data-l="water" title="Water &amp; Industry">≋</button>
+          <button data-l="off" title="Hide infrastructure">OFF</button>
+        </div>
+      </div>
+
+      <footer id="bottom">
+        <button id="btnLab" class="btn-lab" title="Open the Lab (E)">
+          <span class="lab-word">EVOLVE</span>
+          <span class="lab-bits"><b id="bitsNum">0</b> BITS</span>
+        </button>
+        <div class="world">
+          <div class="world-bar" id="worldBar">
+            <div class="seg seg-inf" id="segInf"></div>
+            <div class="seg seg-off" id="segOff"></div>
+            <div class="seg seg-pat" id="segPat"></div>
+          </div>
+          <div class="world-legend">
+            <span><i class="dot d-inf"></i>INFECTED <b id="nInf">0</b></span>
+            <span><i class="dot d-off"></i>BRICKED <b id="nOff">0</b></span>
+            <span><i class="dot d-pat"></i>PATCHED <b id="nPat">0</b></span>
+            <span><i class="dot d-cln"></i>CLEAN <b id="nCln">0</b></span>
+          </div>
+        </div>
+        <div class="defense" id="defense">
+          <div class="def-head"><span id="defLabel">DETECTION</span><b id="defVal">0%</b></div>
+          <div class="bar"><div id="defBar" class="bar-fill"></div></div>
+          <div class="def-sub" id="defSub">Nobody has noticed… yet.</div>
+        </div>
+        <div class="controls">
+          <div class="speed" role="group" aria-label="Game speed">
+            <button data-speed="0" title="Pause (Space)">❚❚</button>
+            <button data-speed="1" title="Normal (1)">▶</button>
+            <button data-speed="2" title="Fast (2)">▶▶</button>
+            <button data-speed="3" title="Fastest (3)">▶▶▶</button>
+          </div>
+          <div class="ctl-row">
+            <button id="btnStats" class="icon-btn" title="World stats (S)">▤</button>
+            <button id="btnSound" class="icon-btn" title="Sound (M)">♪</button>
+            <button id="btnMenu" class="icon-btn" title="Menu (Esc)">≡</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <div id="deployHint" class="hidden"></div>
+    <div id="tooltip" class="hidden"></div>
+    <div id="toasts"></div>
+    <div id="overlay"></div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
